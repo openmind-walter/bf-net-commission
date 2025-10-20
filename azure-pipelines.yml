@@ -4,6 +4,7 @@ trigger:
     - "dev"
     - "uat"
     - "prod"
+    - "sit"
 pr:
   branches:
     exclude:
@@ -15,8 +16,21 @@ pool:
 variables:
   isMain: $[eq(variables['Build.SourceBranchName'], 'main')]
 
+resources:
+  repositories:
+  - repository: bf-model # The name used to reference this repository in the checkout step
+    type: github
+    endpoint: multimatrixlimited
+    name: multimatrixlimited/bf-model
+  - repository: bf-common-utils # The name used to reference this repository in the checkout step
+    type: github
+    endpoint: multimatrixlimited
+    name: multimatrixlimited/bf-common-utils
+
 steps:
 - checkout: self
+- checkout: bf-model
+- checkout: bf-common-utils
 - script: |
     cd bf-net-commission
     SHORT_COMMIT=$(git rev-parse --short HEAD)
@@ -26,14 +40,23 @@ steps:
     repo_name=$(echo $(Build.Repository.Name) | cut -d'/' -f2)
     repository_name=${branch_name}-$repo_name
     echo "##vso[task.setvariable variable=REPOSITORY_NAME]$repository_name"
-    docker build . -t ${repository_name}:latest
+    ./build.sh ${repository_name}:latest
 # - task: Bash@3
 #   inputs:
 #     targetType: "inline"
 #     script: |
-#       cd bf-ws-rust
-#       ./build.sh $(REPOSITORY_NAME):latest
+#       cd bf-net-commission
+#       ./build.sh
 - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/uat') }}:
+  - task: ECRPushImage@1
+    inputs:
+      awsCredentials: 'uat-aws'
+      regionName: 'eu-west-1'
+      imageSource: 'imagename'
+      sourceImageName: '$(REPOSITORY_NAME)'
+      sourceImageTag: 'latest'
+      repositoryName: '$(REPOSITORY_NAME)'
+      pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
   - task: ECRPushImage@1
     inputs:
       awsCredentials: "uat-aws"
@@ -42,10 +65,20 @@ steps:
       sourceImageName: "$(REPOSITORY_NAME)"
       sourceImageTag: "latest"
       repositoryName: "$(REPOSITORY_NAME)"
+      pushTag: latest
+- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/sit') }}:
+  - task: ECRPushImage@1
+    inputs:
+      awsCredentials: 'sit-aws'
+      regionName: 'eu-west-1'
+      imageSource: 'imagename'
+      sourceImageName: '$(REPOSITORY_NAME)'
+      sourceImageTag: 'latest'
+      repositoryName: '$(REPOSITORY_NAME)'
       pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
   - task: ECRPushImage@1
     inputs:
-      awsCredentials: "uat-aws"
+      awsCredentials: "sit-aws"
       regionName: "eu-west-1"
       imageSource: "imagename"
       sourceImageName: "$(REPOSITORY_NAME)"
