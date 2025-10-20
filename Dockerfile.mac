@@ -1,0 +1,52 @@
+FROM messense/rust-musl-cross:armv7-musleabi AS builder
+
+ENV USER=app
+ENV UID=10001
+
+RUN adduser \
+    --disabled-password \
+    --gecos "" \
+    --home "/nonexistent" \
+    --shell "/sbin/nologin" \
+    --no-create-home \
+    --uid "${UID}" \
+    "${USER}"
+
+    
+WORKDIR /app
+
+COPY bf-model/src bf-model/src
+COPY bf-model/Cargo* bf-model/.
+
+COPY bf-common-utils/src bf-common-utils/src
+COPY bf-common-utils/Cargo* bf-common-utils/.
+COPY bf-net-commission/src bf-net-commission/src
+COPY bf-net-commission/Cargo* bf-net-commission/.
+
+ENV CARGO_BIN_NAME=out
+
+WORKDIR /app/bf-net-commission
+RUN cargo build --release --target=armv7-unknown-linux-musleabi --bin ${CARGO_BIN_NAME}
+
+####################################################################################################
+## Final image
+####################################################################################################
+FROM scratch
+
+COPY --from=builder /etc/passwd /etc/passwd
+COPY --from=builder /etc/group /etc/group
+
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+
+WORKDIR /app
+
+# Copy our build
+# Copy the built binary named 'out'
+COPY --from=builder /app/bf-net-commission/target/armv7-unknown-linux-musleabi/release/out ./out
+
+# Use an unprivileged user.
+USER app:app
+
+EXPOSE 8080
+
+CMD ["/app/out"]

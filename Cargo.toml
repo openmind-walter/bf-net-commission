@@ -1,0 +1,22 @@
+[package]
+name = "bf-net-commission"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "out"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+log = "0.4.27"
+serde = { version = "1.0.204", features = ["derive"] }
+serde_json = "1.0.145"
+tokio = { version = "=1.35.1", features = ["full"] }
+dotenv = "0.15.0"
+chrono = "0.4.38"
+bf_model = { path = "../bf-model" }
+bf_common_utils = { path = "../bf-common-utils" }
+reqwest = { version = "0.12.5", features = ["json"] }
