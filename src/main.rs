@@ -37,7 +37,7 @@ async fn main() -> Result<()> {
         info!("Fetching settlements...");
 
         let settlement_rcds = api_server(
-            &format!("{}/v1/api/bf_settlement/commission", api_server_url),
+            &format!("{}/v2/api/bf_settlement/commission", api_server_url),
             json!({}),
             Method::GET,
         ).await;
@@ -52,12 +52,19 @@ async fn main() -> Result<()> {
         info!("Found {} unprocessed settlements", sr.len());
         for settlement in sr {
             let r = api_server(
-                &format!("{}/v1/api/bf_settlement/commission", api_server_url),
+                &format!("{}/v2/api/bf_settlement/commission", api_server_url),
                 serde_json::to_value(&settlement).unwrap(),
                 Method::POST,
             ).await;
             info!("Processed settlement: {:?}", r);
         }
+        let _ = api_server(
+            &format!("{}/v2/api/bf_settlement/removed_processed_markets", api_server_url),
+            json!({}),
+            Method::POST,
+        ).await;
+        
+
     }    
 }
 
