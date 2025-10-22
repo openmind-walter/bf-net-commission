@@ -57,6 +57,10 @@ async fn main() -> Result<()> {
                 Method::POST,
             ).await;
             info!("Processed settlement: {:?}", r);
+            if r["status"] == "error" {
+                info!("Error processing settlement: {:?}", r);
+                process::exit(1);
+            }
         }
         let _ = api_server(
             &format!("{}/v2/api/bf_settlement/removed_processed_markets", api_server_url),
