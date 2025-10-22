@@ -4,7 +4,7 @@ use reqwest::Method;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tracing::{info};
-use std::{collections::HashMap, env};
+use std::{collections::HashMap, env, process};
 use dotenv::dotenv;
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
@@ -59,7 +59,7 @@ async fn main() -> Result<()> {
             info!("Processed settlement: {:?}", r);
             if r["status"] == "error" {
                 info!("Error processing settlement: {:?}", r);
-                process::exit(1);
+                std::process::exit(1);
             }
         }
         let _ = api_server(
