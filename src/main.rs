@@ -45,8 +45,8 @@ async fn main() -> Result<()> {
         let sr: Vec<SettlementRecord> = parse_settlement_records(settlement_rcds);
 
         if sr.is_empty() {
-            info!("No markets to process, waiting 5 seconds...");
-            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            info!("No markets to process, waiting...");
+            tokio::time::sleep(std::time::Duration::from_secs(20)).await;
             continue;
         }
         info!("Found {} unprocessed settlements", sr.len());

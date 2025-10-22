@@ -1,7 +1,8 @@
 create table closed_markets (market_id varchar(255) UNIQUE);
 
-CREATE OR REPLACE PROCEDURE process_net_commission_batch(IN p_wallet_id bigint, IN p_provider character varying, IN p_market_id market_id)
+CREATE OR REPLACE FUNCTIOn process_net_commission_batch(IN p_wallet_id bigint, IN p_provider character varying, IN p_market_id market_id)
  LANGUAGE plpgsql
+  RETURNS numeric
 AS $procedure$
 DECLARE
     v_wallet_id BIGINT;
@@ -30,7 +31,7 @@ BEGIN
 
     IF v_updated_placebet_ids IS NULL OR v_count = 0 THEN
         RAISE NOTICE 'No updates for provider % and market %', p_provider, p_market_id;
-        RETURN;
+        RETURN 0;
     END IF;
 
 
@@ -95,6 +96,7 @@ BEGIN
     WHERE provider = p_provider 
     AND market_id = p_market_id;
 
-    RAISE NOTICE 'Completed batch: %, %, %', v_wallet_id, p_provider, p_market_id;
+    RAISE NOTICE 'Completed batch: %, %, %', v_wallet_id, p_provider, p_market_id;    
+    RETURN 1;
 END;
 $procedure$ ;
