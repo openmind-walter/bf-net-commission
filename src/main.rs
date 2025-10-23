@@ -4,7 +4,7 @@ use reqwest::Method;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tracing::{info};
-use std::{collections::HashMap, env};
+use std::{collections::HashMap, env, process};
 use dotenv::dotenv;
 
 #[derive(Debug, Serialize, Clone, Deserialize)]
@@ -37,7 +37,7 @@ async fn main() -> Result<()> {
         info!("Fetching settlements...");
 
         let settlement_rcds = api_server(
-            &format!("{}/v1/api/bf_settlement/commission", api_server_url),
+            &format!("{}/v2/api/bf_settlement/commission", api_server_url),
             json!({}),
             Method::GET,
         ).await;
@@ -45,19 +45,30 @@ async fn main() -> Result<()> {
         let sr: Vec<SettlementRecord> = parse_settlement_records(settlement_rcds);
 
         if sr.is_empty() {
-            info!("No markets to process, waiting 5 seconds...");
-            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            info!("No markets to process, waiting...");
+            tokio::time::sleep(std::time::Duration::from_secs(20)).await;
             continue;
         }
         info!("Found {} unprocessed settlements", sr.len());
         for settlement in sr {
             let r = api_server(
-                &format!("{}/v1/api/bf_settlement/commission", api_server_url),
+                &format!("{}/v2/api/bf_settlement/commission", api_server_url),
                 serde_json::to_value(&settlement).unwrap(),
                 Method::POST,
             ).await;
             info!("Processed settlement: {:?}", r);
+            if r["status"] == "error" {
+                info!("Error processing settlement: {:?}", r);
+                std::process::exit(1);
+            }
         }
+        let _ = api_server(
+            &format!("{}/v2/api/bf_settlement/removed_processed_markets", api_server_url),
+            json!({}),
+            Method::POST,
+        ).await;
+        
+
     }    
 }
 
